@@ -319,6 +319,10 @@ body {
 }
 
 /* 行事曆 */
+#panel-calendar {
+  touch-action: pan-y;
+}
+
 .cal-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);

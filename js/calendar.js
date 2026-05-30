@@ -23,24 +23,91 @@
     other: "其他",
   };
 
+  const SWIPE_THRESHOLD = 50;
+
+  function changeMonth(delta) {
+    viewMonth += delta;
+    if (viewMonth < 0) {
+      viewMonth = 11;
+      viewYear--;
+    } else if (viewMonth > 11) {
+      viewMonth = 0;
+      viewYear++;
+    }
+    renderMonth();
+  }
+
+  function bindMonthSwipe(container) {
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+
+    function isInteractiveTarget(target) {
+      return !!target.closest("button, input, select, textarea, a, .modal");
+    }
+
+    function handleSwipe(endX, endY, target) {
+      if (!tracking || isInteractiveTarget(target)) return;
+      tracking = false;
+      const dx = endX - startX;
+      const dy = endY - startY;
+      if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) < Math.abs(dy)) return;
+      if (dx < 0) changeMonth(1);
+      else changeMonth(-1);
+    }
+
+    container.addEventListener(
+      "touchstart",
+      function (e) {
+        if (isInteractiveTarget(e.target)) return;
+        tracking = true;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      },
+      { passive: true }
+    );
+
+    container.addEventListener(
+      "touchend",
+      function (e) {
+        handleSwipe(e.changedTouches[0].clientX, e.changedTouches[0].clientY, e.target);
+      },
+      { passive: true }
+    );
+
+    container.addEventListener(
+      "touchcancel",
+      function () {
+        tracking = false;
+      },
+      { passive: true }
+    );
+
+    container.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch" || isInteractiveTarget(e.target)) return;
+      tracking = true;
+      startX = e.clientX;
+      startY = e.clientY;
+    });
+
+    container.addEventListener("pointerup", function (e) {
+      if (e.pointerType === "touch") return;
+      handleSwipe(e.clientX, e.clientY, e.target);
+    });
+
+    container.addEventListener("pointercancel", function () {
+      tracking = false;
+    });
+  }
+
   LA.initCalendar = function (data, persist) {
     dataRef = data;
     onChange = persist;
     calPrevMonth.addEventListener("click", function () {
-      viewMonth--;
-      if (viewMonth < 0) {
-        viewMonth = 11;
-        viewYear--;
-      }
-      renderMonth();
+      changeMonth(-1);
     });
     calNextMonth.addEventListener("click", function () {
-      viewMonth++;
-      if (viewMonth > 11) {
-        viewMonth = 0;
-        viewYear++;
-      }
-      renderMonth();
+      changeMonth(1);
     });
     document.getElementById("calToday").addEventListener("click", function () {
       const today = LA.todayISO();
@@ -59,6 +126,9 @@
       const item = e.target.closest(".list-item[data-id]");
       if (item) openEditEvent(item.getAttribute("data-id"));
     });
+
+    const calPanel = document.getElementById("panel-calendar");
+    if (calPanel) bindMonthSwipe(calPanel);
 
     renderMonth();
   };
